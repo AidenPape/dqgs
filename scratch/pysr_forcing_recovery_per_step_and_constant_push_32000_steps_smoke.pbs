@@ -1,0 +1,23 @@
+#!/bin/bash -l
+# Casper smoke before pysr_forcing_recovery_per_step_and_constant_push_32000_steps.pbs
+# (plans/forcing-recovery-symbolic-regression.md, 8f check 4): T_o1, eta 1e-3, from stage 1's
+# files; the per-step search (5,120 rows) twice, then the tau 320 push search (1,600 rows); one
+# core; Julia start-up, time per search, peak memory, whether the two runs match. Outputs go to a
+# temporary folder and are deleted. Sets the array's walltime and mem. Submit from dqgs/:
+#   qsub -A <project> scratch/pysr_forcing_recovery_per_step_and_constant_push_32000_steps_smoke.pbs
+# Log: error_discovery/results/logs/smoke_pysr_forcing_recovery_per_step_and_constant_push_per_section_both_T_o1_eta1e-3_32000_steps.log (untracked).
+#PBS -N pysr_forcing_recovery_smoke
+#PBS -q casper
+#PBS -l select=1:ncpus=1:mem=8GB
+#PBS -l walltime=04:00:00
+#PBS -j oe
+
+module load conda
+eval "$(conda shell.bash hook)"
+conda activate dqgs
+export OMP_NUM_THREADS=1
+export XLA_FLAGS="--xla_cpu_multi_thread_eigen=false"
+cd "$PBS_O_WORKDIR"
+
+python -u scratch/pysr_forcing_recovery_per_step_and_constant_push_32000_steps.py smoke \
+    > error_discovery/results/logs/smoke_pysr_forcing_recovery_per_step_and_constant_push_per_section_both_T_o1_eta1e-3_32000_steps.log 2>&1

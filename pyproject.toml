@@ -27,6 +27,7 @@ dependencies = [
 
 [project.optional-dependencies]
 test = ["pytest"]
+pysr = ["pysr==2.7.3"]       # symbolic regression on the recovered forcing; same pin on every machine
 
 # Flat layout with several top-level modules (smoke_test.py, tune_demo.py,
 # test_*.py), so setuptools auto-discovery cannot infer the packages.

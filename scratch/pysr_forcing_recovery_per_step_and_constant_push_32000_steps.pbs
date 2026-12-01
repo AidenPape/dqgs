@@ -1,0 +1,54 @@
+#!/bin/bash -l
+# Stage 2 of the forcing-recovery -> PySR plan (plans/forcing-recovery-symbolic-regression.md,
+# decisions 5-8): PySR 2.7.3 on stage 1's per-step forcing (every 100th step) and on its pushes at
+# tau 320 / 500 / 1000 / 2000. A 12-subjob array, one subjob per (driver, eta), 5 searches each,
+# one core (deterministic, serial). Reads stage 1's two files per (driver, eta). Memory and wall
+# time from the Casper smoke (pysr_forcing_recovery_per_step_and_constant_push_32000_steps_smoke.pbs).
+# Needs the dqgs env with the pysr extra and Julia set up (first `import pysr`). Submit from dqgs/:
+#   qsub -A <project> -l select=1:ncpus=1:mem=<mem> -l walltime=<hh:mm:ss> scratch/pysr_forcing_recovery_per_step_and_constant_push_32000_steps.pbs
+# Output per subjob: 5 files results/data/pysr_forcing_recovery_*_<driver>_<eta>_*32000_steps.npz,
+# each with PySR's output folder <stem>_pysr_outputs beside it; log results/logs/<stem>.log (stem
+# below). All untracked.
+#PBS -N pysr_forcing_recovery
+#PBS -q casper
+#PBS -J 0-11
+#PBS -j oe
+
+module load conda
+eval "$(conda shell.bash hook)"
+conda activate dqgs
+export OMP_NUM_THREADS=1
+export XLA_FLAGS="--xla_cpu_multi_thread_eigen=false"
+cd "$PBS_O_WORKDIR"
+
+ARGS=(
+    "const 0"
+    "const 1e-4"
+    "const 1e-3"
+    "theta_a1 0"
+    "theta_a1 1e-4"
+    "theta_a1 1e-3"
+    "T_o1 0"
+    "T_o1 1e-4"
+    "T_o1 1e-3"
+    "psi_a1 0"
+    "psi_a1 1e-4"
+    "psi_a1 1e-3"
+)
+STEMS=(
+    pysr_forcing_recovery_per_step_and_constant_push_per_section_both_const_eta0_32000_steps
+    pysr_forcing_recovery_per_step_and_constant_push_per_section_both_const_eta1e-4_32000_steps
+    pysr_forcing_recovery_per_step_and_constant_push_per_section_both_const_eta1e-3_32000_steps
+    pysr_forcing_recovery_per_step_and_constant_push_per_section_both_theta_a1_eta0_32000_steps
+    pysr_forcing_recovery_per_step_and_constant_push_per_section_both_theta_a1_eta1e-4_32000_steps
+    pysr_forcing_recovery_per_step_and_constant_push_per_section_both_theta_a1_eta1e-3_32000_steps
+    pysr_forcing_recovery_per_step_and_constant_push_per_section_both_T_o1_eta0_32000_steps
+    pysr_forcing_recovery_per_step_and_constant_push_per_section_both_T_o1_eta1e-4_32000_steps
+    pysr_forcing_recovery_per_step_and_constant_push_per_section_both_T_o1_eta1e-3_32000_steps
+    pysr_forcing_recovery_per_step_and_constant_push_per_section_both_psi_a1_eta0_32000_steps
+    pysr_forcing_recovery_per_step_and_constant_push_per_section_both_psi_a1_eta1e-4_32000_steps
+    pysr_forcing_recovery_per_step_and_constant_push_per_section_both_psi_a1_eta1e-3_32000_steps
+)
+i=$PBS_ARRAY_INDEX
+python -u scratch/pysr_forcing_recovery_per_step_and_constant_push_32000_steps.py run ${ARGS[$i]} \
+    > error_discovery/results/logs/${STEMS[$i]}.log 2>&1
